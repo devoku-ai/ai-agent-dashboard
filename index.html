@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent run board</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17171a;color:#f3f3f5;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:auto;padding:28px 20px}
+h1{margin:0;font-size:30px}
+#sum{margin:4px 0 20px;color:#c3c3cc}
+form{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:20px}
+label{font-size:14px;color:#c3c3cc}
+input{display:block;margin-top:4px;background:#232328;color:#f3f3f5;border:1px solid #55555f;border-radius:6px;padding:8px;font:inherit}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #34343b;vertical-align:top}
+th{font-size:14px;color:#c3c3cc;font-weight:500}
+b.s{display:inline-block;min-width:62px;text-align:center;border-radius:5px;padding:2px 8px;color:#17171a;font-size:14px}
+.failed b.s{background:#ff8f70}.late b.s{background:#ffc84d}.ok b.s{background:#62d599}
+.strip{display:flex;gap:3px}.strip i{width:11px;height:22px;border-radius:2px;background:#62d599}.strip i.failed{background:#ff8f70;height:12px;align-self:end}
+#err{color:#ff8f70}
+.wide{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Agent run board</h1>
+<p id="sum">Choose a run log to start.</p>
+<form>
+<label>Run log (CSV)<input type="file" id="file" accept=".csv,text/csv"></label>
+<label>As of<input type="datetime-local" id="now"></label>
+</form>
+<p id="err" role="alert"></p>
+<div class="wide"><table hidden>
+<thead><tr><th>State</th><th>Agent</th><th>Last run</th><th>Note</th><th>Last 14 runs</th><th>Done</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</main>
+<script src="board.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const stamp = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+let text = '';
+$('#now').value = stamp(new Date()).replace(' ', 'T');
+
+function cell(row, content) {
+  const td = row.insertCell();
+  if (content instanceof Node) td.append(content); else td.textContent = content;
+}
+function draw() {
+  if (!text) return;
+  $('#err').textContent = '';
+  $('table').hidden = true;
+  try {
+    const now = Board.parseTime($('#now').value) || new Date();
+    const agents = Board.summarize(Board.parseLog(text), now);
+    const n = s => agents.filter(a => a.state === s).length;
+    $('#sum').textContent = `${n('failed')} failed, ${n('late')} late, ${n('ok')} ok`;
+    $('tbody').replaceChildren();
+    for (const a of agents) {
+      const row = $('tbody').insertRow();
+      row.className = a.state;
+      const state = Object.assign(document.createElement('b'), { className: 's', textContent: a.state });
+      const strip = Object.assign(document.createElement('div'), { className: 'strip' });
+      for (const r of a.runs.slice(-14)) {
+        strip.append(Object.assign(document.createElement('i'), { className: r.status, title: `${stamp(r.started)} ${r.status}` }));
+      }
+      cell(row, state); cell(row, a.agent); cell(row, stamp(a.last.started)); cell(row, a.last.note);
+      cell(row, strip); cell(row, `${a.done} of ${a.runs.length}`);
+    }
+    $('table').hidden = false;
+  } catch (e) {
+    $('#sum').textContent = 'The log could not be read.';
+    $('#err').textContent = 'error: ' + e.message;
+  }
+}
+$('#file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { text = await f.text(); draw(); } });
+$('#now').addEventListener('input', draw);
+</script>
+</body>
+</html>
