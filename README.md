@@ -300,6 +300,7 @@ The agent is not working at the moment. That is normal between runs. If it shoul
 - [no-code-ai-agent-builder](https://github.com/devoku-ai/no-code-ai-agent-builder): score an agent job brief before you build.
 - [always-on-ai-agents](https://github.com/devoku-ai/always-on-ai-agents): count the runs a laptop or VPS costs you.
 - [agentic-ai-governance](https://github.com/devoku-ai/agentic-ai-governance): check an agent action log against a permission policy.
+- [ai-group-chat](https://github.com/devoku-ai/ai-group-chat): tag an agent in a team group and watch it work there.
 
 ## Contributing
 
